@@ -54,7 +54,7 @@ The flux dropped during the storm main phase (10–11 May), then rose by more th
 ## Method
 
 - **Target:** daily mean of log10 >2 MeV flux on day t + h, for h = 1, 2 and 3 days. The forecast is issued at the end of day t.
-- **Features (38):**
+- **Features (34):**
   - flux today and on the 3 previous days, and the change from yesterday;
   - flux 26 days earlier, for 27-day solar rotation recurrence;
   - lower-energy "seed" electron channels (~380 keV, ~900 keV, ~1.5 MeV);
