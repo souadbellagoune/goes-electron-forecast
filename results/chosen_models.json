@@ -1,0 +1,11 @@
+{
+  "ridge_h1": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('ridge', Ridge(alpha=1))])",
+  "gbm_h1": "HistGradientBoostingRegressor(l2_regularization=1.0, learning_rate=0.05,\n                              max_iter=300, random_state=0)",
+  "mlp_h1": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('mlpregressor',\n                 MLPRegressor(alpha=1.0, early_stopping=True,\n                              hidden_layer_sizes=(32,), max_iter=2000,\n                              random_state=0))])",
+  "ridge_h2": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('ridge', Ridge(alpha=0.1))])",
+  "gbm_h2": "HistGradientBoostingRegressor(l2_regularization=1.0, learning_rate=0.03,\n                              max_iter=400, max_leaf_nodes=15, random_state=0)",
+  "mlp_h2": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('mlpregressor',\n                 MLPRegressor(alpha=1.0, early_stopping=True,\n                              hidden_layer_sizes=(32,), max_iter=2000,\n                              random_state=0))])",
+  "ridge_h3": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('ridge', Ridge(alpha=10))])",
+  "gbm_h3": "HistGradientBoostingRegressor(l2_regularization=1.0, learning_rate=0.03,\n                              max_iter=400, max_leaf_nodes=15, random_state=0)",
+  "mlp_h3": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('mlpregressor',\n                 MLPRegressor(alpha=1.0, early_stopping=True,\n                              hidden_layer_sizes=(32,), max_iter=2000,\n                              random_state=0))])"
+}

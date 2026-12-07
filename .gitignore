@@ -1,0 +1,5 @@
+data/raw/
+data/processed/goes_daily_parts/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
