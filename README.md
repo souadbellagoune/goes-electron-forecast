@@ -2,7 +2,7 @@
 
 Machine learning forecasts of the daily >2 MeV electron flux measured by GOES-16, 1 to 3 days ahead, with a separate evaluation during geomagnetic storms.
 
-Relativistic electrons in the outer Van Allen belt damage satellite electronics through internal charging. Operators want to know a day or more in advance when the flux will be high. This project builds that forecast from public NOAA and NASA data, compares four models, and checks how each one behaves during storms, including the May 2024 superstorm (Dst = −406 nT).
+Relativistic electrons in the outer Van Allen belt damage satellite electronics through internal charging. Operators want to know a day or more in advance when the flux will be high. This project builds that forecast from public NOAA and NASA data, compares five models (including a PyTorch LSTM on hourly data), and checks how each one behaves during storms, including the May 2024 superstorm (Dst = −406 nT).
 
 ![Daily >2 MeV electron flux and Dst, 2018-2024](figures/fig1_overview.png)
 
@@ -70,23 +70,68 @@ The flux dropped during the storm main phase (10–11 May), then rose by more th
 - **What the models predict:** the change in log flux from today, not the flux itself. Mean flux in 2024 was about 0.4 orders of magnitude lower than in 2018–2023, and the day-to-day change is more stable across years than the level.
 - **Metrics:** RMSE, prediction efficiency, correlation, and skill against persistence. Each is reported on all days, quiet days and storm windows.
 
+## Version 2: LSTM on hourly data (PyTorch)
+
+The daily models only see one value per day. This version gives a recurrent neural network (LSTM) the last 72 hours of hourly data and lets it learn the time patterns itself.
+
+- **Input:** 72 hours × 15 variables:
+  - >2 MeV flux and its mean over the last 24 hours;
+  - three seed electron channels;
+  - IMF |B| and Bz, solar wind density, speed and pressure;
+  - Kp, Dst, AE;
+  - hour of day as sin and cos, because the flux at geostationary orbit changes with local time.
+- **Output:** the change in daily mean flux 1, 2 and 3 days ahead. One network predicts all three horizons.
+- **Network:** 2 LSTM layers of 64 units, dropout 0.2, and a linear output layer. It is trained with Adam, with early stopping on the 2023 validation year.
+- **Ensemble:** 5 networks with different random seeds, averaged.
+- **Training samples:** a forecast issued at every hour, about 39,000 sequences. The test is scored only on forecasts issued at 23:00 UT. Those targets are exactly the daily means the other models forecast. I checked that the two match to 0.0 on 2,525 days.
+- **Robustness:** inputs are standardized and clipped to ±5 standard deviations. I made this choice because of the MLP's failure during the May 2024 storm, before scoring the LSTM on 2024.
+- **Tuning:** I tried five settings of learning rate, network size, dropout and weight decay on 2023 only (`results/lstm_validation_tuning.txt`). The first setting was best and was kept.
+
+### Results on 2024
+
+These results use the 338 days where every model, the LSTM included, has a forecast. The numbers therefore differ slightly from the tables above.
+
+| Skill vs persistence | 1 day | 2 days | 3 days |
+|---|---|---|---|
+| Gradient boosting, all days | **0.16** | **0.19** | **0.23** |
+| LSTM, all days | 0.09 | −0.12 | −0.16 |
+| Gradient boosting, quiet days | 0.23 | **0.22** | **0.19** |
+| LSTM, quiet days | **0.32** | 0.21 | −0.03 |
+| Gradient boosting, storm windows | **0.08** | **0.17** | **0.26** |
+| LSTM, storm windows | −0.19 | −0.46 | −0.28 |
+
+![Skill with the LSTM added](figures/fig6_skill_with_lstm.png)
+
+![May 2024 storm, gradient boosting vs LSTM](figures/fig7_may2024_lstm.png)
+
+### What this shows
+
+1. **The LSTM gives the best 1-day forecast on quiet days** (skill 0.32 against 0.23 for gradient boosting). The hourly detail helps when conditions are calm.
+2. **During storms it is worse than persistence**, like the MLP, although clipping removed the extreme values the MLP produced in May 2024. The LSTM forecasts the May 2024 rise 1–2 days early, as gradient boosting does, but overshoots more.
+3. **Its skill drops fast with horizon.** It beats persistence at 1 day and loses at 2 and 3 days.
+4. **Gradient boosting is still the most reliable model overall.** A more complex model is not automatically better: with 5 years of training data and few strong storms, the deep model learns quiet-time behaviour well and storm-time behaviour poorly.
+
 ## Limitations
 
 - **Test results influenced two choices.** I chose to predict the change, and to widen the neural network's hyperparameter grid, after seeing early 2024 results. Both choices are documented above. Hyperparameters were still picked only on 2023. A clean check would test on 2025 data.
 - **Noise floor:** the >2 MeV channel has a background level near 10^1.3–10^1.5 that hides the lowest fluxes, and this floor drifts over time (it is lower in 2024). The compressed range lowers every model's scores.
 - **Possible proton contamination:** solar energetic proton events can contaminate the electron channels. I did not remove these periods.
-- **Resolution:** daily means hide the strong day-night variation along the orbit. Hourly forecasts would need local time as a feature.
-- **Sample size:** about 2,000 training days is small for a neural network. A sequence model such as an LSTM, trained on hourly data and several satellites, could do better.
+- **Resolution:** the daily models do not see the day-night variation along the orbit. The LSTM sees it through the hour-of-day inputs.
+- **Sample size:** 5 training years contain few strong storms. This limits both neural networks during storms. More years and more satellites would help.
 
 ## Reproduce
 
 ```bash
 pip install -r requirements.txt
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # for version 2
 python src/download_goes.py 2018-01-01 2024-12-31   # ~20 min, 2 GB downloaded, 20 MB kept
 python src/download_omni.py 2018 2024
 python src/build_dataset.py
 python src/train_evaluate.py
 python src/make_figures.py
+python src/build_hourly.py     # version 2: hourly table
+python src/train_lstm.py       # 5 LSTMs, ~5 min on a 4-core CPU
+cd src && python compare_lstm.py
 ```
 
 `results/` holds all metrics (`metrics.csv`, `metrics.md`), the test predictions, the chosen hyperparameters and the validation scores.
@@ -94,7 +139,8 @@ python src/make_figures.py
 ## Next steps
 
 - Test on 2025 GOES-16 data as an independent year.
-- Train a PyTorch LSTM on hourly sequences and compare it with gradient boosting during storms.
+- Train the LSTM with storm periods weighted more, or on more years from older GOES satellites, to improve storm-time forecasts.
+- Combine gradient boosting and the LSTM: use the LSTM on quiet days and gradient boosting when a storm is forecast.
 - Add GOES-18 (GOES-West) to forecast at a second longitude.
 - Give probabilistic forecasts (quantile regression) so operators get a risk level, not one number.
 

@@ -1,0 +1,22 @@
+{
+  "seed_0": {
+    "best_val_mse": 0.09508129954338074,
+    "epochs": 6
+  },
+  "seed_1": {
+    "best_val_mse": 0.09885108470916748,
+    "epochs": 6
+  },
+  "seed_2": {
+    "best_val_mse": 0.11107020825147629,
+    "epochs": 6
+  },
+  "seed_3": {
+    "best_val_mse": 0.10063697397708893,
+    "epochs": 6
+  },
+  "seed_4": {
+    "best_val_mse": 0.10394276678562164,
+    "epochs": 6
+  }
+}
